@@ -1,5 +1,5 @@
 // 終わった Vimeo ライブ配信の URL を、録画（アーカイブ）動画の URL に差し替えるスクリプト。
-// GitHub Actions から 1 日 3 回実行される。環境変数 VIMEO_TOKEN が必要。
+// GitHub Actions から 1 時間ごとに実行される。環境変数 VIMEO_TOKEN が必要。
 //
 // 使い方:
 //   node scripts/update-archives.mjs            終わった回を差し替える
@@ -101,8 +101,18 @@ async function library() {
 async function fromTitle(t) {
   const datePrefix = new RegExp(`^${month + 1}\\s*/\\s*${t.d}(?!\\d)`);
   const notBefore = t.start.getTime() - 6 * 3600000; // 配信より前にできた同名動画は除外
-  const cands = (await library()).filter(v =>
-    usable(v) && datePrefix.test(norm(v.name)) && new Date(v.created_time).getTime() >= notBefore);
+  const sameDate = (await library()).filter(v => datePrefix.test(norm(v.name)));
+  const cands = sameDate.filter(v => usable(v) && new Date(v.created_time).getTime() >= notBefore);
+  // 同じ日付の動画があるのに使えないときは、理由をログに出す（トラブル時の手がかり）
+  for (const v of sameDate) {
+    if (cands.includes(v)) continue;
+    const why = [];
+    if (!v.link) why.push('リンクなし');
+    if (v.status && v.status !== 'available') why.push(`status=${v.status}`);
+    if ((v.duration ?? 1) <= 0) why.push('長さ0（処理中の可能性）');
+    if (new Date(v.created_time).getTime() < notBefore) why.push(`配信前に作成（${v.created_time}）`);
+    console.log(`  候補「${v.name}」は使えません: ${why.join(', ') || '不明'}`);
+  }
   if (!cands.length) return null;
   // 同じ日に複数あれば、クラス名が含まれるものを優先
   const key = norm(t.name).replace(/ヨガ$/, '');
