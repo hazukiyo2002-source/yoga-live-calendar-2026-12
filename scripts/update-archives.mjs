@@ -111,7 +111,7 @@ async function fromTitle(t) {
     if (v.status && v.status !== 'available') why.push(`status=${v.status}`);
     if ((v.duration ?? 1) <= 0) why.push('長さ0（処理中の可能性）');
     if (new Date(v.created_time).getTime() < notBefore) why.push(`配信前に作成（${v.created_time}）`);
-    console.log(`  候補「${v.name}」は使えません: ${why.join(', ') || '不明'}`);
+    console.log(`  候補「${v.name}」は使えません: ${why.join(', ') || '不明'}（${v.link || '-'}、${v.duration ?? '?'}秒）`);
   }
   if (!cands.length) return null;
   // 同じ日に複数あれば、クラス名が含まれるものを優先
