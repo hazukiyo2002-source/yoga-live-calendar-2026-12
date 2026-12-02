@@ -100,7 +100,9 @@ async function library() {
 
 async function fromTitle(t) {
   const datePrefix = new RegExp(`^${month + 1}\\s*/\\s*${t.d}(?!\\d)`);
-  const notBefore = t.start.getTime() - 6 * 3600000; // 配信より前にできた同名動画は除外
+  // 単発イベントの録画は、イベントを作ったときの動画（配信より前に作成）に入ることがある。
+  // そのため作成日ではなく「長さがあるか」で判断し、去年などの同名動画だけ除外する（60 日以上前）
+  const notBefore = t.start.getTime() - 60 * 24 * 3600000;
   const sameDate = (await library()).filter(v => datePrefix.test(norm(v.name)));
   const cands = sameDate.filter(v => usable(v) && new Date(v.created_time).getTime() >= notBefore);
   // 同じ日付の動画があるのに使えないときは、理由をログに出す（トラブル時の手がかり）
@@ -110,7 +112,7 @@ async function fromTitle(t) {
     if (!v.link) why.push('リンクなし');
     if (v.status && v.status !== 'available') why.push(`status=${v.status}`);
     if ((v.duration ?? 1) <= 0) why.push('長さ0（処理中の可能性）');
-    if (new Date(v.created_time).getTime() < notBefore) why.push(`配信前に作成（${v.created_time}）`);
+    if (new Date(v.created_time).getTime() < notBefore) why.push(`古い動画（${v.created_time}）`);
     console.log(`  候補「${v.name}」は使えません: ${why.join(', ') || '不明'}（${v.link || '-'}、${v.duration ?? '?'}秒）`);
   }
   if (!cands.length) return null;
