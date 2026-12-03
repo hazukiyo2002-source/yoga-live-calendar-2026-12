@@ -202,8 +202,13 @@ const dows=["日","月","火","水","木","金","土"];
 const holidays={};
 const first=new Date(2026,11,1).getDay(), days=31;
 const now=new Date();
-const isPast=e=>{const [h,m]=e.time.split(':').map(Number);return new Date(2026,11,e.d,h,m+90)<now};
-const todayD=(now.getFullYear()===2026&&now.getMonth()===11)?now.getDate():-1;
+// 時刻はすべて日本時間で判定する（見る人の端末のタイムゾーン設定に左右されない）
+const jst=(d,h,m)=>new Date(Date.UTC(2026,11,d,h-9,m));
+const LIVE_MIN=60; // ライブは60分。終了したらアーカイブ表示に切り替える
+const endAt=e=>{const [h,m]=e.time.split(':').map(Number);return jst(e.d,h,m+LIVE_MIN)};
+const isPast=e=>endAt(e)<now;
+const nowJ=new Date(now.getTime()+9*3600e3);
+const todayD=(nowJ.getUTCFullYear()===2026&&nowJ.getUTCMonth()===11)?nowJ.getUTCDate():-1;
 const arcTag='<span class="arc">アーカイブ</span>';
 const offTag='<span class="off">休講</span>';
 const grid=document.getElementById('grid');
@@ -242,6 +247,9 @@ const fitNames=()=>{document.querySelectorAll('.ev .name.nw').forEach(n=>{n.styl
   const box=n.parentElement.clientWidth-parseFloat(getComputedStyle(n.parentElement).paddingLeft)*2;let f=12;
   while(n.scrollWidth>box&&f>8.5){f-=.5;n.style.fontSize=f+'px';n.style.letterSpacing=f<11?'-.04em':''}})};
 fitNames();addEventListener('resize',fitNames);document.fonts&&document.fonts.ready.then(fitNames);
+// 開いたままでも、次の回が終わったら自動で再読み込みしてアーカイブ表示に切り替える
+(()=>{const next=events.filter(e=>!e.off).map(endAt).filter(t=>t>now).sort((a,b)=>a-b)[0];
+  if(next){const ms=next-now+5000;if(ms<864e5)setTimeout(()=>location.reload(),ms)}})();
 </script>
 </body>
 </html>
