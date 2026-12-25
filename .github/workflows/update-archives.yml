@@ -28,6 +28,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: 前月より古いカレンダーならリンクを消す
+        if: inputs.mode != 'check'
+        run: node scripts/expire-links.mjs
       - name: 終わった回をアーカイブURLに差し替え
         env:
           VIMEO_TOKEN: ${{ secrets.VIMEO_TOKEN }}

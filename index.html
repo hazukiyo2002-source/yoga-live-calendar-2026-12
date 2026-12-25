@@ -211,6 +211,8 @@ const nowJ=new Date(now.getTime()+9*3600e3);
 const todayD=(nowJ.getUTCFullYear()===2026&&nowJ.getUTCMonth()===11)?nowJ.getUTCDate():-1;
 const arcTag='<span class="arc">アーカイブ</span>';
 const offTag='<span class="off">休講</span>';
+// リンクを消した古い月（scripts/expire-links.mjs）では、案内文を切り替える
+if(!events.some(e=>e.url))document.querySelector('.sub').textContent='この月の配信とアーカイブの公開は終了しました。';
 const grid=document.getElementById('grid');
 const total=Math.ceil((first+days)/7)*7;
 for(let i=0;i<total;i++){
@@ -221,9 +223,9 @@ for(let i=0;i<total;i++){
   if(d===todayD)c.classList.add('today');
   c.innerHTML=`<div class="num"><span class="n">${d}</span>${holidays[d]?`<span class="holname">${holidays[d]}</span>`:''}</div>`;
   events.filter(e=>e.d===d).forEach(e=>{
-    const past=isPast(e)&&!e.off;
+    const past=isPast(e)&&!e.off&&!!e.url;
     const ev=document.createElement('a');
-    ev.href=e.url; ev.target='_blank'; ev.rel='noopener';
+    if(e.url){ev.href=e.url; ev.target='_blank'; ev.rel='noopener'}
     ev.className='ev '+slot(e.time)+(e.flag?' flag':'')+(past?' past':'');
     ev.innerHTML=`<span class="row"><span class="t">${e.time}</span>${pfLabel(e.pf)}${past?arcTag:''}</span><span class="name${e.nw?' nw':''}">${e.name}${e.by?'<br>'+e.by:''}</span>${e.off?offTag:''}`;
     c.appendChild(ev);
@@ -232,13 +234,13 @@ for(let i=0;i<total;i++){
 }
 const list=document.getElementById('list');
 events.forEach(e=>{
-  const past=isPast(e)&&!e.off;
+  const past=isPast(e)&&!e.off&&!!e.url;
   const w=dows[new Date(2026,11,e.d).getDay()];
   const el=document.createElement('div');
   el.className='item '+slot(e.time);
   const where=e.pf==='vm'?'Vimeo':'YouTube';
   el.innerHTML=`<div class="date"><b>12/${e.d}</b><small>${w}${holidays[e.d]?'・祝':''}</small><span class="tm">${e.time}</span></div>
-  <div class="info"><span class="tags">${pfLabel(e.pf)}${past?arcTag:''}</span><strong>${e.name}${e.off?' '+offTag:''}${e.by?'<br>'+e.by:''}</strong>${e.desc?`<p>${e.desc}</p>`:''}${e.off?'':`<a class="watch" href="${e.url}" target="_blank" rel="noopener">${past?where+'でアーカイブを見る':where+'で見る'} →</a>`}${e.flag?`<span class="chip">要確認：${e.flag}</span>`:''}</div>`;
+  <div class="info"><span class="tags">${pfLabel(e.pf)}${past?arcTag:''}</span><strong>${e.name}${e.off?' '+offTag:''}${e.by?'<br>'+e.by:''}</strong>${e.desc?`<p>${e.desc}</p>`:''}${e.off?'':!e.url?'<p>公開は終了しました</p>':`<a class="watch" href="${e.url}" target="_blank" rel="noopener">${past?where+'でアーカイブを見る':where+'で見る'} →</a>`}${e.flag?`<span class="chip">要確認：${e.flag}</span>`:''}</div>`;
   list.appendChild(el);
 });
 // 講師名を並べた回は、マスに1行で収まるまで文字を小さくする（スマホ幅では通常どおり折り返す）
